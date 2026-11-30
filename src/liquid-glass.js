@@ -2,12 +2,25 @@ import { lensGeometry } from "./optics.js";
 import { resolveOptions } from "./options.js";
 import { browserEngine, makeSvgLens } from "./renderers/svg.js";
 import { makeViewportLens } from "./renderers/viewport.js";
+import { makeSampledLens } from "./renderers/sampled.js";
 
 const instances = new WeakMap();
 const material = "liquid-glass";
 
+function findElement(root, target) {
+  if (typeof target !== "string") return target;
+  const match = root?.getElementById?.(target);
+  if (match) return match;
+  try {
+    return root?.querySelector(target);
+  } catch {
+    return null;
+  }
+}
+
 /** Apply a glass material to an HTML element. Load style.css before mounting. */
 export function liquidGlass(element, changes = {}) {
+  element = findElement(globalThis.document, element);
   const document = element?.ownerDocument;
   const view = document?.defaultView;
   if (!view || !(element instanceof view.HTMLElement)) {
@@ -29,6 +42,9 @@ export function liquidGlass(element, changes = {}) {
   const observer = new view.ResizeObserver(schedule);
   let svgLens;
   let viewportLens;
+  let sampledLens;
+  let sampledSource;
+  let sampledGeometry;
   let geometry;
   let source = null;
   let frame = null;
@@ -57,6 +73,12 @@ export function liquidGlass(element, changes = {}) {
     if (!destroyed && options.mode !== "off" && frame === null) frame = view.requestAnimationFrame(render);
   }
 
+  function paintVideoFrame() {
+    if (destroyed || options.mode === "off") return;
+    if (frame !== null) view.cancelAnimationFrame(frame);
+    render();
+  }
+
   function setRenderer(renderer, url = "") {
     if (renderer !== "off") {
       style("lens", renderer === "backdrop" ? url : "");
@@ -75,9 +97,45 @@ export function liquidGlass(element, changes = {}) {
     svgLens = undefined;
   }
 
+  function clearSampled() {
+    if (!sampledLens) return;
+    sampledLens.dispose();
+    sampledLens = sampledSource = sampledGeometry = undefined;
+  }
+
+  function resolveSource(target) {
+    if (!target) return null;
+    const tree = element.getRootNode();
+    target = findElement(tree, target);
+    return target instanceof view.HTMLElement && target.getRootNode() === tree ? target : null;
+  }
+
+  function renderSampled(width, height) {
+    const target = resolveSource(options.source ?? options.backdrop ?? (options.mode === "auto" ? options.viewportSource : null));
+    if (!target?.isConnected || !["img", "video", "canvas"].includes(target.localName)
+      || element.contains(target)) {
+      clearSampled();
+      return false;
+    }
+    if (target !== sampledSource) {
+      clearSampled();
+      sampledSource = target;
+      sampledLens = makeSampledLens(element, target, schedule, paintVideoFrame);
+    }
+    sampledGeometry = lensGeometry(width, height, options, sampledGeometry, "viewport");
+    if (!sampledLens.render(sampledGeometry, options)) {
+      sampledLens.hide();
+      return false;
+    }
+    watchSource(null);
+    setRenderer("sampled");
+    return true;
+  }
+
   function scroll(event) {
     // Scrolling inside the source changes its sampled pixels, not the relative lens position.
-    if (!(event.target instanceof view.Node) || !source?.contains(event.target)) schedule();
+    const checkWebKitAuto = engine === "webkit" && options.mode === "auto";
+    if (checkWebKitAuto || !(event.target instanceof view.Node) || !source?.contains(event.target)) schedule();
   }
 
   function watchSource(next) {
@@ -98,24 +156,27 @@ export function liquidGlass(element, changes = {}) {
   }
 
   function viewportSource() {
-    const tree = element.getRootNode();
-    let target = options.viewportSource;
-    if (typeof target === "string") {
-      try {
-        target = tree.querySelector(target);
-      } catch {
-        return null;
-      }
-    }
-    if (!(target instanceof view.HTMLElement) || target.getRootNode() !== tree
-      || target.contains(element) || element.contains(target)) return null;
+    const target = resolveSource(options.source ?? options.viewportSource);
+    if (!target || target.contains(element) || element.contains(target)) return null;
     return target;
+  }
+
+  function scrollsUnderLens(target) {
+    for (let node = target; node && !node.contains(element); node = node.parentElement) {
+      const { overflowX, overflowY } = view.getComputedStyle(node);
+      if ((node.scrollWidth > node.clientWidth && /^(auto|scroll)$/.test(overflowX))
+        || (node.scrollHeight > node.clientHeight && /^(auto|scroll)$/.test(overflowY))) return true;
+    }
+    return false;
   }
 
   function renderViewport() {
     const next = viewportSource();
-    watchSource(next);
-    if (!next?.isConnected) {
+    // Native backdrop blur stays aligned with WebKit's asynchronous scrolling.
+    const useFrost = engine === "webkit" && options.mode === "auto" && next?.isConnected
+      && (next.localName === "video" || scrollsUnderLens(next));
+    watchSource(useFrost ? null : next);
+    if (!next?.isConnected || useFrost) {
       setRenderer("frost");
       return;
     }
@@ -133,10 +194,18 @@ export function liquidGlass(element, changes = {}) {
     const { clientWidth: width, clientHeight: height } = element;
     if (solid.matches || mode === "frost" || !refraction || !element.isConnected || !width || !height) {
       clearSvg();
+      clearSampled();
       watchSource(null);
       setRenderer("frost");
       return;
     }
+
+    if (mode === "sampled" || mode === "auto") {
+      if (renderSampled(width, height)) {
+        clearSvg();
+        return;
+      }
+    } else clearSampled();
 
     if (supportsBackdrop && (mode === "auto" || mode === "backdrop")) {
       geometry = lensGeometry(width, height, options, geometry);
@@ -192,6 +261,7 @@ export function liquidGlass(element, changes = {}) {
       frame = null;
       pointer = undefined;
       clearSvg();
+      clearSampled();
       watchSource(null);
       restoreStyles();
       element.classList.remove(material);
@@ -227,6 +297,7 @@ export function liquidGlass(element, changes = {}) {
       if (frame !== null) view.cancelAnimationFrame(frame);
       if (lightFrame !== null) view.cancelAnimationFrame(lightFrame);
       clearSvg();
+      clearSampled();
       watchSource(null);
       observer.disconnect();
       element.removeEventListener("pointermove", moveLight);

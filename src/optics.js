@@ -3,19 +3,28 @@ function smoothstep(value) {
   return t * t * (3 - 2 * t);
 }
 
-export function lensGeometry(width, height, { radius, refraction, bevel, curvature }, previous) {
+export function lensGeometry(width, height, { radius, refraction, bevel, curvature }, previous, renderer = "backdrop") {
   const corner = Math.min(radius, width / 2, height / 2);
-  const maxBand = Math.min(bevel, width / 2, height / 2);
+  const nativeBackdrop = renderer === "backdrop";
+  const side = Math.min(width, height);
+  const maxBand = Math.min(bevel, side * (nativeBackdrop ? 0.24 : 0.5));
   const band = maxBand * (0.45 + 0.55 * Math.min(1, 0.625 * (refraction / maxBand)));
   const cornerBand = Math.min(corner, band);
   const extension = band - cornerBand;
-  const riseFraction = 0.14 + 0.035 * curvature;
-  // Smoothstep's maximum slope is 1.5. Leave headroom for map quantization.
-  const peakPerPixel = 0.8 * (1 - riseFraction) / 1.5;
+  const strongSampled = renderer === "sampled";
+  const riseFraction = strongSampled ? 0.14 + 0.035 * curvature : 0.34 + 0.03 * curvature;
+  // Bound both slopes on live HTML so a high-contrast edge bends without looking stretched.
+  // Smoothstep's maximum slope is 1.5.
+  const fallLimit = 0.8 * (1 - riseFraction);
+  const riseLimit = riseFraction * (nativeBackdrop ? 0.8 : 1);
+  const peakPerPixel = (strongSampled ? fallLimit : Math.min(riseLimit, fallLimit)) / 1.5;
   const strength = Math.min(refraction, band * peakPerPixel);
-  const key = [width, height, corner, band, curvature, strength].join("/");
+  const key = [renderer, width, height, corner, band, riseFraction, strength].join("/");
   if (previous?.key === key) return previous;
 
+  // Keep long glass bars from pulling straight artwork edges sideways at their ends.
+  const horizontalScale = nativeBackdrop ? Math.min(1, 1.5 * height / width) : 1;
+  const verticalScale = nativeBackdrop ? Math.min(1, 1.5 * width / height) : 1;
   const resolution = Math.min(1, 512 / Math.max(width, height));
   const columns = Math.max(1, Math.round(width * resolution));
   const rows = Math.max(1, Math.round(height * resolution));
@@ -45,8 +54,8 @@ export function lensGeometry(width, height, { radius, refraction, bevel, curvatu
 
       function write(y, x, nx, ny) {
         const index = 2 * (y * columns + x);
-        offsets[index] = nx * bend;
-        offsets[index + 1] = ny * bend;
+        offsets[index] = nx * bend * horizontalScale;
+        offsets[index + 1] = ny * bend * verticalScale;
       }
     }
   }
