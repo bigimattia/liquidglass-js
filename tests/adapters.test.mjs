@@ -41,12 +41,12 @@ test("React ref survives StrictMode, updates options and moves to a replacement 
   const render = (options, tag) => act(() => root.render(
     createElement(StrictMode, null, createElement(Sample, { options, tag })),
   ));
-  await render({ radius: 8 }, "button");
+  await render({ options: { radius: 8 } }, "button");
   const old = target.firstElementChild;
   assertLens(old, 8);
   await render({}, "button");
   assertLens(old, 24);
-  await render({ radius: 35 }, "div");
+  await render({ options: { radius: 35 } }, "div");
   assert(!old.classList.contains("liquid-glass"));
   const revised = target.firstElementChild;
   assertLens(revised, 35);
@@ -87,7 +87,7 @@ test("Angular directive works with a standalone component and zoneless updates",
     selector: "glass-fixture",
     standalone: true,
     imports: [LiquidGlassDirective],
-    template: '<main #feed>Scroll feed</main><button [liquidGlass]="{ mode: options().mode, radius: options().radius, viewportSource: feed }">Continue</button>',
+    template: '<main #feed>Scroll feed</main><button [liquidGlass]="{ mode: options().mode, source: feed, options: { radius: options().radius } }">Continue</button>',
   })(Sample);
 
   const target = host();
@@ -114,7 +114,7 @@ test("Angular directive works with a standalone component and zoneless updates",
       }
       element.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, width: 60, height: 60, right: 60, bottom: 60 });
     }
-    instance.instance.options.set({ mode: "viewport" });
+    instance.instance.options.set({ mode: "auto" });
     await app.whenStable();
     await new Promise((resolve) => window.requestAnimationFrame(() => setImmediate(resolve)));
     assert.match(source.style.filter, /url\(/);

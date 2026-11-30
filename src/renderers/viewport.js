@@ -68,6 +68,15 @@ function measure(element, source, webkit) {
   };
 }
 
+function displacementRegion({ width, height }, lens, strength) {
+  const padding = Math.ceil(strength + 2);
+  const left = Math.max(0, Math.floor(lens.x - padding));
+  const top = Math.max(0, Math.floor(lens.y - padding));
+  const right = Math.min(width, Math.ceil(lens.x + lens.width + padding));
+  const bottom = Math.min(height, Math.ceil(lens.y + lens.height + padding));
+  return { x: left / width, y: top / height, width: (right - left) / width, height: (bottom - top) / height };
+}
+
 export function makeViewportLens(element, source, engine) {
   const owner = {};
   const document = source.ownerDocument;
@@ -81,6 +90,7 @@ export function makeViewportLens(element, source, engine) {
   let map;
   let flood;
   let displacements;
+  let boundedStages;
   let chromatic;
   let settle;
   const webkit = engine === "webkit";
@@ -117,7 +127,17 @@ export function makeViewportLens(element, source, engine) {
       graph.append(flood, map, svg(document, "feComposite", {
         in: "lens", in2: "neutral", operator: "over", result: "offsets",
       }));
+      const firstMapStage = graph.childElementCount - 1;
       displacements = appendRefraction(graph, chromatic);
+      if (webkit) {
+        boundedStages = [...graph.children].slice(firstMapStage);
+        // Combine the displaced strip with the original pixels around it.
+        graph.append(svg(document, "feComposite", {
+          in: "SourceGraphic", in2: "neutral", operator: "out", result: "outside",
+        }), svg(document, "feComposite", {
+          in: "warped", in2: "outside", operator: "arithmetic", k2: 1, k3: 1,
+        }));
+      }
       defs.replaceChildren(graph);
     }
     const newImage = map.getAttribute("href") !== mapRequest.url;
@@ -127,7 +147,9 @@ export function makeViewportLens(element, source, engine) {
       ? { x: lens.x / width, y: lens.y / height, width: lens.width / width, height: lens.height / height }
       : lens;
     attrs(graph, region);
-    attrs(flood, region);
+    const strip = webkit ? displacementRegion(viewport, lens, geometry.strength) : region;
+    attrs(flood, strip);
+    if (boundedStages) for (const stage of boundedStages) attrs(stage, strip);
     attrs(map, { ...mapBounds, href: mapRequest.url });
     setDisplacement(displacements, geometry.strength / (webkit ? Math.max(width, height) : 1), chroma);
     if (webkit) graph.id = filterId();

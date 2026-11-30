@@ -1,11 +1,15 @@
-export type LiquidGlassMode = "auto" | "viewport" | "backdrop" | "frost" | "off";
-export type LiquidGlassRenderer = "viewport" | "backdrop" | "frost" | "off";
+export type LiquidGlassMode = "auto" | "frost" | "off";
+export type LiquidGlassRenderer = "viewport" | "backdrop" | "sampled" | "frost" | "off";
 
 export interface LiquidGlassOptions {
-  /** Auto (default) tries native backdrop, viewport SVG, then frost. */
+  /** Auto (default) prefers supplied media, then native backdrop, viewport SVG, or frost. */
   mode?: LiquidGlassMode;
-  /** Viewport SVG source in auto or viewport mode. A selector resolves in the lens’s document or shadow root. */
-  viewportSource?: string | HTMLElement | null;
+  /** Element behind the lens. IDs and selectors resolve in the lens's document or shadow root. */
+  source?: string | HTMLElement | null;
+  options?: LiquidGlassOptics;
+}
+
+export interface LiquidGlassOptics {
   /** Uniform corner radius in CSS pixels. Defaults to 24. */
   radius?: number;
   /** Blur in CSS pixels. Defaults to 2. */
@@ -42,4 +46,4 @@ export interface LiquidGlassController {
   destroy(): void;
 }
 
-export function liquidGlass(element: HTMLElement, options?: LiquidGlassOptions): LiquidGlassController;
+export function liquidGlass(element: string | HTMLElement, options?: LiquidGlassOptions): LiquidGlassController;

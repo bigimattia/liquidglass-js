@@ -1,6 +1,8 @@
 const defaults = Object.freeze({
   mode: "auto",
+  source: null,
   viewportSource: null,
+  backdrop: null,
   radius: 24,
   blur: 2,
   refraction: 18,
@@ -31,8 +33,17 @@ const ranges = {
 
 export function resolveOptions(view, changes, current = defaults) {
   const options = { ...current };
-  for (const key of Object.keys(defaults)) {
+  const optics = changes.options;
+  if (optics !== undefined && (!optics || typeof optics !== "object" || Array.isArray(optics))) {
+    throw new TypeError("options must be an object");
+  }
+  for (const key of ["mode", "source", "viewportSource", "backdrop"]) {
     if (changes[key] !== undefined) options[key] = changes[key];
+  }
+  if (changes.source !== undefined) options.viewportSource = options.backdrop = null;
+  for (const key of [...Object.keys(ranges), "interactive"]) {
+    const value = optics?.[key] !== undefined ? optics[key] : changes[key];
+    if (value !== undefined) options[key] = value;
   }
   for (const [key, [min, max]] of Object.entries(ranges)) {
     const value = options[key];
@@ -40,16 +51,23 @@ export function resolveOptions(view, changes, current = defaults) {
       throw new RangeError("Invalid liquidGlass option: " + key);
     }
   }
-  if (!["auto", "viewport", "backdrop", "frost", "off"].includes(options.mode)) {
-    throw new TypeError('mode must be "auto", "viewport", "backdrop", "frost", or "off"');
+  if (!["auto", "viewport", "backdrop", "sampled", "frost", "off"].includes(options.mode)) {
+    throw new TypeError('mode must be "auto", "viewport", "backdrop", "sampled", "frost", or "off"');
   }
   if (typeof options.interactive !== "boolean") {
     throw new TypeError("interactive must be a boolean");
   }
-  const source = options.viewportSource;
-  if (source !== null && typeof source !== "string" &&
-    (!(source instanceof view.HTMLElement) || source.ownerDocument !== view.document)) {
-    throw new TypeError("viewportSource must be a selector, a same-document HTML element, or null");
+  for (const key of ["source", "viewportSource"]) {
+    const target = options[key];
+    if (target !== null && typeof target !== "string" &&
+      (!(target instanceof view.HTMLElement) || target.ownerDocument !== view.document)) {
+      throw new TypeError(key + " must be an ID, selector, same-document HTML element, or null");
+    }
   }
+  const media = options.backdrop;
+  if (media !== null && typeof media !== "string" && (
+    !(media instanceof view.HTMLElement) || media.ownerDocument !== view.document
+    || !["img", "video", "canvas"].includes(media.localName)
+  )) throw new TypeError("backdrop must be a selector, a same-document image, video, canvas, or null");
   return options;
 }

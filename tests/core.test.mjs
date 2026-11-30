@@ -29,6 +29,27 @@ test("the wide capsule leaves pixels outside the rim untouched", () => {
   assert(offsets.every((offset) => Number.isFinite(offset) && Math.abs(offset) <= 1));
 });
 
+test("native backdrop keeps a wide bar's center clear at high refraction", () => {
+  const width = 608, height = 96;
+  const { columns, rows, offsets, strength } = lensGeometry(width, height, {
+    radius: 22, refraction: 56, bevel: 32, curvature: 2,
+  });
+  const sample = (column, row) => 2 * (row * columns + column);
+  assert(strength > 4 && strength < 6);
+  assert(offsets[sample(Math.floor(columns / 2), Math.round(10 * rows / height)) + 1] > 0);
+  for (let row = 0; row < rows; row++) {
+    const y = (row + .5) * height / rows;
+    if (y < 24 || y > height - 24) continue;
+    for (let column = 0; column < columns; column++) {
+      const x = (column + .5) * width / columns;
+      if (x < 24 || x > width - 24) continue;
+      const index = sample(column, row);
+      assert.equal(offsets[index], 0);
+      assert.equal(offsets[index + 1], 0);
+    }
+  }
+});
+
 test("the encoded viewport warp preserves orientation and limits stretching at 56px", () => {
   for (const [width, height, radius] of [[807, 96, 22], [288, 96, 22], [110, 54, 27], [288, 96, 0]]) {
     const { columns, rows, offsets, strength } = lensGeometry(width, height, {
@@ -120,6 +141,50 @@ test("keep a single controller, validate updates atomically and restore author s
   window.close();
 });
 
+test("automatic media selection watches pending video across fallbacks and releases its frame callback", async () => {
+  const { window } = new JSDOM('<video id="media"></video><button>Lens</button>', { pretendToBeVisual: true });
+  window.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  window.matchMedia = () => new window.EventTarget();
+  Object.defineProperty(window.navigator, "userAgent", { value: "Chrome/140.0" });
+  window.CSS = { supports: () => true };
+  window.HTMLCanvasElement.prototype.getContext = (type) => type === "2d" ? {
+    createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+    putImageData() {},
+  } : null;
+  window.HTMLCanvasElement.prototype.toDataURL = () => "data:image/png;base64,AA";
+  window.Image.prototype.decode = () => Promise.resolve();
+  const video = window.document.querySelector("video");
+  const lens = window.document.querySelector("button");
+  Object.defineProperties(lens, { clientWidth: { value: 60 }, clientHeight: { value: 40 } });
+  Object.defineProperty(video, "paused", { value: false });
+  let cancelled;
+  let requested = 0;
+  video.requestVideoFrameCallback = () => ++requested;
+  video.cancelVideoFrameCallback = (id) => { cancelled = id; };
+  const nextFrame = () => new Promise((resolve) => window.requestAnimationFrame(() => setImmediate(resolve)));
+  const glass = liquidGlass(lens, { mode: "sampled", backdrop: "#media" });
+  try {
+    await nextFrame();
+    assert.equal(glass.renderer, "frost");
+    assert.equal(lens.querySelector("canvas"), null);
+    glass.update({ mode: "off" });
+    assert.equal(cancelled, 1);
+    assert.equal(glass.renderer, "off");
+    glass.update({ mode: "auto", source: "media" });
+    await nextFrame();
+    assert.equal(glass.renderer, "backdrop");
+    assert.equal(requested, 2);
+    assert.equal(cancelled, 1);
+  } finally {
+    glass.destroy();
+    window.close();
+  }
+  assert.equal(cancelled, 2);
+});
+
 test("automatic selection prefers native backdrop, then viewport, then frost", async () => {
   for (const [userAgent, expected] of [
     ["Chrome/140.0", "backdrop"], ["Firefox/140.0", "viewport"], ["AppleWebKit/605.1.15", "viewport"],
@@ -183,6 +248,12 @@ test("automatic selection prefers native backdrop, then viewport, then frost", a
       assert.equal(graph.getAttribute("primitiveUnits"), webkit ? "objectBoundingBox" : "userSpaceOnUse");
       assert.equal(Number(graph.getAttribute("height")), webkit ? 1 : 447);
       assert.equal(Number(graph.querySelector("feImage").getAttribute("width")), webkit ? 60 / 772 : 60);
+      const warp = graph.querySelector("feDisplacementMap");
+      assert.equal(warp.hasAttribute("height"), webkit);
+      if (webkit) {
+        assert(Number(warp.getAttribute("height")) < 0.2);
+        assert.equal(graph.lastElementChild.getAttribute("in2"), "outside");
+      }
 
       const scroller = document.createElement("section");
       source.before(scroller);
@@ -191,6 +262,7 @@ test("automatic selection prefers native backdrop, then viewport, then frost", a
       scroller.dispatchEvent(new window.Event("scroll"));
       await frame();
       assert.equal(Number(graph.querySelector("feImage").getAttribute("y")), webkit ? 40 / 447 : 40);
+      if (webkit) assert(Number(warp.getAttribute("y")) > 0);
 
       sourceTop = 0;
       sourceSize = { width: 1792, height: 1280 };
@@ -204,6 +276,16 @@ test("automatic selection prefers native backdrop, then viewport, then frost", a
       await frame();
       assert.equal(glass.renderer, "viewport");
       assert.match(source.style.filter, /^blur\(1px\) url\(/);
+
+      scroller.style.overflowY = "auto";
+      Object.defineProperty(scroller, "scrollHeight", { value: 200 });
+      glass.update({ mode: "auto" });
+      await frame();
+      assert.equal(glass.renderer, webkit ? "frost" : expected);
+      if (webkit) assert.equal(source.style.filter, "blur(1px)");
+      glass.update({ mode: "viewport" });
+      await frame();
+      assert.equal(glass.renderer, "viewport");
 
       const second = document.createElement("button");
       lens.after(second);
