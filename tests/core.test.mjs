@@ -29,14 +29,19 @@ test("the wide capsule leaves pixels outside the rim untouched", () => {
   assert(offsets.every((offset) => Number.isFinite(offset) && Math.abs(offset) <= 1));
 });
 
-test("native backdrop keeps a wide bar's center clear at high refraction", () => {
+test("native backdrop keeps a wide bar's center clear and limits sideways pull", () => {
   const width = 608, height = 96;
   const { columns, rows, offsets, strength } = lensGeometry(width, height, {
     radius: 22, refraction: 56, bevel: 32, curvature: 2,
   });
   const sample = (column, row) => 2 * (row * columns + column);
   assert(strength > 4 && strength < 6);
-  assert(offsets[sample(Math.floor(columns / 2), Math.round(10 * rows / height)) + 1] > 0);
+  const top = offsets[sample(Math.floor(columns / 2), Math.round(10 * rows / height)) + 1];
+  const left = offsets[sample(Math.round(10 * columns / width), Math.floor(rows / 2))];
+  const right = offsets[sample(columns - Math.round(10 * columns / width) - 1, Math.floor(rows / 2))];
+  assert(top * strength > 4);
+  assert(left > 0 && left * strength < 1.2);
+  assert.equal(left, -right);
   for (let row = 0; row < rows; row++) {
     const y = (row + .5) * height / rows;
     if (y < 24 || y > height - 24) continue;

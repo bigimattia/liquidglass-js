@@ -190,8 +190,8 @@ const examples = {
   switch: {
     html: `<label class="group inline-flex cursor-pointer items-center gap-3 rounded-3xl bg-white/38 px-4 py-3 font-medium text-slate-950 shadow-[0_8px_24px_#36574626] ring-1 ring-inset ring-white/65">
   <input type="checkbox" role="switch" class="peer sr-only" />
-  <span data-switch-track class="relative group/switch h-11 w-22 touch-none rounded-full [--position:0] group-has-checked:[--position:1] bg-slate-700/40 shadow-inner ring-1 ring-inset ring-white/55 transition-colors peer-checked:bg-emerald-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-indigo-800 motion-reduce:transition-none" aria-hidden="true">
-    <span class="${shell} absolute! top-1 left-1 h-9 w-[var(--thumb-width)] [--thumb-width:2.25rem] translate-x-[calc(var(--position)*(5rem-var(--thumb-width)))] transition-[transform,width] duration-300 ease-[cubic-bezier(.2,.7,.25,1.2)] group-data-[dragging=true]/switch:[--thumb-width:3.5rem] motion-reduce:transition-none">
+  <span data-switch-track class="relative group/switch h-11 w-22 touch-none overflow-hidden rounded-full [--position:0] group-has-checked:[--position:1] bg-slate-700/40 shadow-inner ring-1 ring-inset ring-white/55 transition-colors peer-checked:bg-emerald-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-indigo-800 motion-reduce:transition-none" aria-hidden="true">
+    <span class="${shell} absolute! top-1 left-1 h-9 w-[var(--thumb-width)] [--thumb-width:2.25rem] translate-x-[calc(var(--position)*(5rem-var(--thumb-width)))] transition-[translate,width] duration-300 ease-out group-data-[dragging=true]/switch:[--thumb-width:3.5rem] motion-reduce:transition-none">
       ${lens("switch")}
     </span>
   </span>

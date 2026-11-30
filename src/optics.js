@@ -22,6 +22,9 @@ export function lensGeometry(width, height, { radius, refraction, bevel, curvatu
   const key = [renderer, width, height, corner, band, riseFraction, strength].join("/");
   if (previous?.key === key) return previous;
 
+  // Keep long glass bars from pulling straight artwork edges sideways at their ends.
+  const horizontalScale = nativeBackdrop ? Math.min(1, 1.5 * height / width) : 1;
+  const verticalScale = nativeBackdrop ? Math.min(1, 1.5 * width / height) : 1;
   const resolution = Math.min(1, 512 / Math.max(width, height));
   const columns = Math.max(1, Math.round(width * resolution));
   const rows = Math.max(1, Math.round(height * resolution));
@@ -51,8 +54,8 @@ export function lensGeometry(width, height, { radius, refraction, bevel, curvatu
 
       function write(y, x, nx, ny) {
         const index = 2 * (y * columns + x);
-        offsets[index] = nx * bend;
-        offsets[index + 1] = ny * bend;
+        offsets[index] = nx * bend * horizontalScale;
+        offsets[index + 1] = ny * bend * verticalScale;
       }
     }
   }
