@@ -78,16 +78,14 @@
             <h2>Live page optics</h2>
             <button class="quiet" id="viewport-reset" type="button">Reset</button>
           </div>
-          <label class="select-row" for="viewport-mode">Renderer</label>
+          <label class="select-row" for="viewport-mode">Mode</label>
           <select id="viewport-mode">
             <option value="auto">Automatic</option>
-            <option value="viewport">Viewport SVG</option>
-            <option value="backdrop">Native backdrop</option>
             <option value="frost">Frosted glass</option>
             <option value="off">Off</option>
           </select>
           <div class="slider-grid" id="viewport-sliders"></div>
-          <p class="renderer-note advanced-setting">The SVG filter is sized to the scroll pane. Its position stays fixed as the pane scrolls.</p>
+          <p class="renderer-note advanced-setting">Automatic uses the declared source to choose how to render the glass.</p>
         </div>
       </div>
     </section>
@@ -105,11 +103,9 @@
             <label><input type="radio" name="control" value="media"><span>Media</span></label>
           </fieldset>
           <div class="renderer-control">
-            <label for="control-renderer">Renderer</label>
+            <label for="control-renderer">Mode</label>
             <select id="control-renderer" aria-describedby="control-renderer-status">
               <option value="auto">Automatic</option>
-              <option value="viewport">Viewport SVG</option>
-              <option value="backdrop">Native backdrop</option>
               <option value="frost">Frosted glass</option>
               <option value="off">Off</option>
             </select>
@@ -135,7 +131,7 @@
     <section class="usage" id="usage" aria-labelledby="usage-title">
       <div class="usage-intro">
         <h2 id="usage-title">Usage</h2>
-        <p id="usage-description">Use <code>viewportSource</code> to select the content inside the scroll pane.</p>
+        <p id="usage-description">Set <code>source</code> to the element behind the glass.</p>
       </div>
       <div class="code-panel">
         <div class="code-toolbar">
@@ -148,11 +144,9 @@
           </fieldset>
           <div class="usage-actions">
             <div class="renderer-control">
-              <label for="usage-renderer">Renderer</label>
+              <label for="usage-renderer">Mode</label>
               <select id="usage-renderer">
                 <option value="auto">Automatic</option>
-                <option value="viewport">Viewport SVG</option>
-                <option value="backdrop">Native backdrop</option>
                 <option value="frost">Frosted glass</option>
                 <option value="off">Off</option>
               </select>

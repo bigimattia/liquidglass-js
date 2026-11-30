@@ -3,7 +3,8 @@ import { browserEngine } from "../src/renderers/svg.js";
 import { bindCopy } from "./copy-code.js";
 import { mountControlShowcase } from "./native-controls.js";
 
-const viewportDefaults = { refraction: 28, radius: 22, bevel: 32, curvature: 2, chroma: 0, blur: 2, tint: .08 };
+const viewportDefaults = { refraction: 28, radius: 22, bevel: 32, curvature: 2, chroma: 0, blur: .5, tint: .045 };
+const viewportFinish = { saturation: 1.12, glow: .09 };
 const byId = (id) => document.getElementById(id);
 const readSelection = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 
@@ -35,7 +36,7 @@ function mountSliders(container, definitions, change) {
 
 const playground = byId("playground");
 const viewportScene = byId("viewport-scene");
-const viewportSource = browserEngine(window) === "webkit" ? byId("viewport-source") : viewportScene;
+const viewportSource = browserEngine(window) === "webkit" ? "viewport-source" : "viewport-scene";
 const viewportLens = byId("viewport-lens");
 const viewportMode = byId("viewport-mode");
 const viewportStatus = byId("viewport-status");
@@ -60,14 +61,15 @@ const syncViewport = mountSliders(
 );
 
 function usageExample(language, mode) {
-  const usesSource = mode === "auto" || mode === "viewport";
+  const usesSource = mode === "auto";
   const { refraction, radius, bevel, curvature, chroma, blur, tint } = viewportValues;
   const customOptics = Object.keys(viewportDefaults).some((key) =>
     key !== "refraction" && viewportValues[key] !== viewportDefaults[key]);
   const settings = playground.dataset.detail === "advanced" || customOptics
     ? `refraction: ${refraction}, radius: ${radius}, bevel: ${bevel}, curvature: ${curvature}, chroma: ${chroma}, blur: ${blur}, tint: ${tint}`
-    : `refraction: ${refraction}, tint: ${tint}`;
-  const options = `{ mode: "${mode}", ${usesSource ? 'viewportSource: "#glass-feed", ' : ""}${settings} }`;
+    : `refraction: ${refraction}, blur: ${blur}, tint: ${tint}`;
+  const finish = `saturation: ${viewportFinish.saturation}, glow: ${viewportFinish.glow}`;
+  const options = `{ mode: "${mode}", ${usesSource ? 'source: "glass-feed", ' : ""}options: { ${settings}, ${finish} } }`;
   const stylesheet = 'import "@ikeofficial/liquid-glass-js/style.css";';
   const css = `.glass-shell { position: relative; isolation: isolate; }
 .glass-source { height: 24rem; overflow: auto; background: #dbece0; }
@@ -92,7 +94,7 @@ function usageExample(language, mode) {
   const indent = (text, spaces) => text.replace(/^/gm, " ".repeat(spaces));
 
   if (language === "angular") {
-    const binding = `{ mode: '${mode}', ${usesSource ? "viewportSource: feed, " : ""}${settings} }`;
+    const binding = `{ mode: '${mode}', ${usesSource ? "source: feed, " : ""}options: { ${settings}, ${finish} } }`;
     const template = markup(`[liquidGlass]="${binding}"`, usesSource ? " #feed" : "");
     return `import { Component } from "@angular/core";
 import { LiquidGlassDirective } from "@ikeofficial/liquid-glass-js/angular";
@@ -153,14 +155,14 @@ ${indent(css, 2)}
   import { liquidGlass } from "@ikeofficial/liquid-glass-js";
   ${stylesheet}
 
-  const glass = liquidGlass(document.querySelector("#glass-lens"), ${options});
+  const glass = liquidGlass("glass-lens", ${options});
   // Call glass.destroy() when removing the example.
 </script>`;
 }
 
 const viewportGlass = liquidGlass(viewportLens, {
-  ...viewportValues, mode: viewportMode.value, viewportSource,
-  interactive: false, glow: .14,
+  mode: viewportMode.value, source: viewportSource,
+  options: { ...viewportValues, ...viewportFinish, interactive: false },
 });
 
 const rendererLabels = { backdrop: "Native backdrop", viewport: "Viewport SVG", frost: "Frosted glass", off: "Glass off" };
@@ -169,7 +171,7 @@ function showRenderer() {
 }
 
 function updateViewport() {
-  viewportGlass.update({ ...viewportValues, mode: viewportMode.value });
+  viewportGlass.update({ mode: viewportMode.value, options: viewportValues });
   showRenderer();
   showUsage();
 }
@@ -215,9 +217,7 @@ const usageDescription = byId("usage-description");
 const usageRenderer = byId("usage-renderer");
 
 const usageNotes = {
-  auto: "Automatic is the default. It tries native backdrop, then the configured viewport source, then frost.",
-  viewport: "Viewport SVG refracts the declared source and falls back to frost when needed.",
-  backdrop: "Native backdrop refracts the page behind the lens where supported and falls back to frost.",
+  auto: "Automatic prefers sampled media when a media source is supplied. Safari uses frost for scrolling HTML.",
   frost: "Frosted glass uses CSS blur, tint, and highlights.",
   off: "Off removes the glass treatment and restores author styling.",
 };
@@ -232,9 +232,8 @@ byId("frameworks").addEventListener("change", showUsage);
 usageRenderer.addEventListener("change", showUsage);
 bindCopy(byId("copy"), example);
 mountControlShowcase();
-liquidGlass(document.querySelector(".topbar"), {
-  mode: "auto", radius: 24, blur: 12, refraction: 14,
-  tint: .42, glow: .18, interactive: false,
+liquidGlass(".topbar", {
+  options: { radius: 24, blur: 12, refraction: 14, tint: .42, glow: .18, interactive: false },
 });
 
 showArtwork();

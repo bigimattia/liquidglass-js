@@ -8,7 +8,7 @@ cp -R demo/. _site/
 cp -R src/. _site/src/
 node --input-type=module <<'JS'
 import { readFile, writeFile } from "node:fs/promises";
-for (const file of ["_site/index.html", "_site/demo.js", "_site/native-controls.js"]) {
+for (const file of ["_site/index.html", "_site/demo.js", "_site/native-controls.js", "_site/video-glass.js"]) {
   const contents = await readFile(file, "utf8");
   await writeFile(file, contents.replaceAll('"../src/', '"./src/'));
 }
