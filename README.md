@@ -18,7 +18,7 @@ mise run dev
 
 Open [the local playground](http://127.0.0.1:4173/demo/) to refract the contents of a live scroll pane. The renderer starts at **Automatic**. Switch between photo, grid, and typography artwork inside the pane and scroll it beneath the pinned glass. **Simple** shows one refraction slider. **Advanced** adds radius, bevel, curvature, chroma, blur, and tint opacity.
 
-In **Usage**, choose a renderer and a language to copy the corresponding layout and configuration. **Automatic** and **Viewport SVG** examples pass a `viewportSource`. Angular uses a template reference to the scroll pane.
+In **Usage**, choose a renderer and a language to copy the corresponding layout and configuration. **Automatic** and **Viewport SVG** examples pass a `viewportSource`. Angular uses a template reference to the content inside the scroll pane.
 
 The native-controls showcase has its own renderer picker. Select Button, Switch, Slider, Segmented, or Media and copy the Tailwind markup or the matching JavaScript, Angular, Vue, or React configuration. The Media example has no viewport source, so forcing **Viewport SVG** falls back to frost.
 
@@ -69,7 +69,7 @@ import { LiquidGlassDirective } from "@ikeofficial/liquid-glass-js/angular";
   imports: [LiquidGlassDirective],
   template: `
     <div class="glass-shell">
-      <main #feed class="glass-source">Scrollable content</main>
+      <main class="glass-source"><div #feed>Scrollable content</div></main>
       <button class="glass-bar"
         [liquidGlass]="{ mode: 'viewport', viewportSource: feed, radius: 24 }">
         Continue
@@ -129,9 +129,11 @@ The directive can also be registered globally with `app.directive("liquid-glass"
 | `frost` | CSS blur, tint, and highlights |
 | `off` | Disables glass and restores author styling |
 
-`viewportSource` accepts a same-document HTML element or a selector resolved in the lens’s document or shadow root. Give the source a bounded, axis-aligned viewport and place the lens in an overlapping sibling layer. The source must be outside the lens subtree and the lens must be outside the source subtree. The source’s own scrolling moves the scene under the lens while the filter stays in place. Call `glass.refresh()` after changing their relative position or replacing a selector target without an options update.
+`viewportSource` accepts a same-document HTML element or a selector resolved in the lens’s document or shadow root. Keep the source axis-aligned and place the lens in an overlapping layer. The source and lens must be in separate subtrees. For a scrolling scene that needs Safari support, declare the content wrapper inside the scroll container as the source. Put `overflow: auto` on the outer container and place the pinned lens outside it. Safari can lose the displacement after deeper scrolling when the filter is attached directly to the scroll container. Call `glass.refresh()` after changing the relative position or replacing a selector target without an options update.
 
 Viewport SVG applies a CSS filter to the source, which creates a stacking context and can change positioning for fixed descendants. Keep fixed overlays outside that source. The source may contain ordinary text, images, and interactive HTML. Native video compositing varies by browser. Use an ordinary lens host with available `::before` and `::after` pseudo-elements.
+
+On WebKit, Viewport SVG positions its filter relative to the source's bounding box. It uses frost when the source's estimated raster exceeds 8,388,608 device pixels or 4,096 device pixels on either side. The estimate uses the larger of the layout and displayed dimensions, scaled by the device pixel ratio.
 
 The SVG renderers use an internally generated PNG data URL and fall back to frost if it cannot load. Reduced motion disables pointer tracking. Reduced transparency and forced colors use a solid treatment. The `liquid-glass` class with the shared stylesheet gives you a CSS-only treatment.
 
@@ -144,7 +146,7 @@ The `content` and `sampled` modes and the media `backdrop` option have been remo
 | `mode` | `"auto"` | Auto, viewport, backdrop, frost, or off |
 | `viewportSource` | `null` | HTML element or selector for the scroll pane or scene in auto and viewport modes |
 | `radius` | 24 | Corner radius in CSS pixels. Set size with your CSS |
-| `refraction` | 18 | Requested edge displacement in CSS pixels. Zero disables distortion |
+| `refraction` | 18 | Requested edge displacement in CSS pixels. The bevel limits the effective displacement. Zero disables distortion |
 | `bevel` | 24 | Width of the refracted edge in CSS pixels |
 | `curvature` | 2 | Shape of the optical bevel, 0.25–8 |
 | `chroma` | 0 | Color-channel spread, 0–1 |

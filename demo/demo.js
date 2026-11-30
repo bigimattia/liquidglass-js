@@ -1,4 +1,5 @@
 import { liquidGlass } from "../src/liquid-glass.js";
+import { browserEngine } from "../src/renderers/svg.js";
 import { bindCopy } from "./copy-code.js";
 import { mountControlShowcase } from "./native-controls.js";
 
@@ -34,6 +35,7 @@ function mountSliders(container, definitions, change) {
 
 const playground = byId("playground");
 const viewportScene = byId("viewport-scene");
+const viewportSource = browserEngine(window) === "webkit" ? byId("viewport-source") : viewportScene;
 const viewportLens = byId("viewport-lens");
 const viewportMode = byId("viewport-mode");
 const viewportStatus = byId("viewport-status");
@@ -78,8 +80,8 @@ function usageExample(language, mode) {
 .glass-bar button { position: relative; margin: 1rem; pointer-events: auto; }`;
   function markup(lens, reference = "") {
     return `<div class="glass-shell">
-  <main id="glass-feed"${reference} class="glass-source" tabindex="0">
-    <div class="glass-content"><h1>Live content</h1><p>Scroll through the glass.</p></div>
+  <main class="glass-source" tabindex="0">
+    <div id="glass-feed"${reference} class="glass-content"><h1>Live content</h1><p>Scroll through the glass.</p></div>
   </main>
   <header class="glass-bar">
     <div class="glass-lens" ${lens} aria-hidden="true"></div>
@@ -157,7 +159,7 @@ ${indent(css, 2)}
 }
 
 const viewportGlass = liquidGlass(viewportLens, {
-  ...viewportValues, mode: viewportMode.value, viewportSource: viewportScene,
+  ...viewportValues, mode: viewportMode.value, viewportSource,
   interactive: false, glow: .14,
 });
 
@@ -214,7 +216,7 @@ const usageRenderer = byId("usage-renderer");
 
 const usageNotes = {
   auto: "Automatic is the default. It tries native backdrop, then the configured viewport source, then frost.",
-  viewport: "Viewport SVG uses the declared scroll pane as its source and falls back to frost.",
+  viewport: "Viewport SVG refracts the declared source and falls back to frost when needed.",
   backdrop: "Native backdrop refracts the page behind the lens where supported and falls back to frost.",
   frost: "Frosted glass uses CSS blur, tint, and highlights.",
   off: "Off removes the glass treatment and restores author styling.",

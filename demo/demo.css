@@ -136,7 +136,7 @@ h1, h2, h3, p { margin: 0; }
 .viewport-artwork:has([value="type"]:checked) img,
 .viewport-artwork:has([value="grid"]:checked) img { object-fit: fill; }
 .viewport-bar {
-  position: absolute; z-index: 1; inset: 20px 24px auto 20px; height: 96px;
+  position: absolute; z-index: 1; inset: 20px 20px auto; height: 96px;
   display: flex; align-items: center; justify-content: space-between; gap: .5rem;
   padding: 14px clamp(10px, 3vw, 24px); pointer-events: none;
 }
@@ -237,7 +237,7 @@ h2 { font-size: 1.3rem; letter-spacing: -.045em; }
   .topbar nav { gap: .6rem; font-size: .78rem; }
   .workbench, .usage { grid-template-columns: minmax(0, 1fr); }
   .inspector { border-left: 0; border-top: 1px solid var(--line); }
-  .viewport-bar { inset-inline: 12px 18px; }
+  .viewport-bar { inset-inline: 18px; }
 }
 @media (max-width: 24rem) {
   .segmented label span { padding-inline: .48rem; }

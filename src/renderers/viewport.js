@@ -4,6 +4,9 @@ import {
 } from "./svg.js";
 
 const sources = new WeakMap();
+// Keep WebKit's full-source filter buffers small on high-density displays.
+const webkitMaxSourceArea = 8 * 1024 * 1024;
+const webkitMaxSourceSide = 4096;
 
 function installFilter(source, owner, id) {
   let entry = sources.get(source);
@@ -39,12 +42,19 @@ function removeFilter(source, owner) {
   }
 }
 
-function measure(element, source) {
+function measure(element, source, webkit) {
   const lens = element.getBoundingClientRect();
   const pane = source.getBoundingClientRect();
   if (lens.right <= pane.left || lens.bottom <= pane.top || lens.left >= pane.right || lens.top >= pane.bottom) return null;
   const { offsetWidth: width, offsetHeight: height } = source;
   if (!width || !height || !pane.width || !pane.height || !lens.width || !lens.height) return null;
+  if (webkit) {
+    const pixelRatio = source.ownerDocument.defaultView.devicePixelRatio || 1;
+    const pixelWidth = Math.ceil(Math.max(width, pane.width) * pixelRatio);
+    const pixelHeight = Math.ceil(Math.max(height, pane.height) * pixelRatio);
+    if (pixelWidth > webkitMaxSourceSide || pixelHeight > webkitMaxSourceSide
+      || pixelWidth * pixelHeight > webkitMaxSourceArea) return null;
+  }
   const xScale = width / pane.width;
   const yScale = height / pane.height;
   return {
@@ -75,7 +85,7 @@ export function makeViewportLens(element, source, engine) {
   let settle;
   const webkit = engine === "webkit";
 
-  function paint(bounds = measure(element, source)) {
+  function paint(bounds = measure(element, source, webkit)) {
     const { options, applied } = current;
     if (!bounds || mapRequest.failed || !source.isConnected || !element.isConnected) {
       view.clearTimeout(settle);
@@ -96,8 +106,10 @@ export function makeViewportLens(element, source, engine) {
 
     if (chromatic !== !!chroma) {
       chromatic = !!chroma;
+      // WebKit resolves user-space filter regions on HTML against the page.
+      const units = webkit ? "objectBoundingBox" : "userSpaceOnUse";
       graph = svg(document, "filter", {
-        id: filterId(), filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse",
+        id: filterId(), filterUnits: units, primitiveUnits: units,
         "color-interpolation-filters": "sRGB",
       });
       flood = svg(document, "feFlood", { "flood-color": "#808000", result: "neutral" });
@@ -109,10 +121,15 @@ export function makeViewportLens(element, source, engine) {
       defs.replaceChildren(graph);
     }
     const newImage = map.getAttribute("href") !== mapRequest.url;
-    attrs(graph, viewport);
-    attrs(flood, viewport);
-    attrs(map, { ...lens, href: mapRequest.url });
-    setDisplacement(displacements, geometry.strength, chroma);
+    const { width, height } = viewport;
+    const region = webkit ? { x: 0, y: 0, width: 1, height: 1 } : viewport;
+    const mapBounds = webkit
+      ? { x: lens.x / width, y: lens.y / height, width: lens.width / width, height: lens.height / height }
+      : lens;
+    attrs(graph, region);
+    attrs(flood, region);
+    attrs(map, { ...mapBounds, href: mapRequest.url });
+    setDisplacement(displacements, geometry.strength / (webkit ? Math.max(width, height) : 1), chroma);
     if (webkit) graph.id = filterId();
     installFilter(source, owner, graph.id);
     if (webkit && newImage) {
@@ -129,10 +146,10 @@ export function makeViewportLens(element, source, engine) {
   return {
     render(options, applied) {
       current = { options, applied };
-      const bounds = measure(element, source);
+      const bounds = measure(element, source, webkit);
       if (bounds) {
         const { width, height } = bounds.lens;
-        geometry = lensGeometry(width, height, options, geometry);
+        geometry = lensGeometry(width, height, options, geometry, "viewport");
         mapRequest.requestMap(geometry);
       }
       paint(bounds);

@@ -3,17 +3,20 @@ function smoothstep(value) {
   return t * t * (3 - 2 * t);
 }
 
-export function lensGeometry(width, height, { radius, refraction, bevel, curvature }, previous) {
+export function lensGeometry(width, height, { radius, refraction, bevel, curvature }, previous, renderer = "backdrop") {
   const corner = Math.min(radius, width / 2, height / 2);
   const maxBand = Math.min(bevel, width / 2, height / 2);
   const band = maxBand * (0.45 + 0.55 * Math.min(1, 0.625 * (refraction / maxBand)));
   const cornerBand = Math.min(corner, band);
   const extension = band - cornerBand;
-  const riseFraction = 0.14 + 0.035 * curvature;
-  // Smoothstep's maximum slope is 1.5. Leave headroom for map quantization.
-  const peakPerPixel = 0.8 * (1 - riseFraction) / 1.5;
+  const viewport = renderer === "viewport";
+  const riseFraction = viewport ? 0.34 + 0.03 * curvature : 0.14 + 0.035 * curvature;
+  // Smoothstep's maximum slope is 1.5. On the viewport, limit the rise as well
+  // as the fall so the bevel cannot abruptly stretch a high-contrast edge.
+  const fallLimit = 0.8 * (1 - riseFraction);
+  const peakPerPixel = (viewport ? Math.min(riseFraction, fallLimit) : fallLimit) / 1.5;
   const strength = Math.min(refraction, band * peakPerPixel);
-  const key = [width, height, corner, band, curvature, strength].join("/");
+  const key = [width, height, corner, band, riseFraction, strength].join("/");
   if (previous?.key === key) return previous;
 
   const resolution = Math.min(1, 512 / Math.max(width, height));

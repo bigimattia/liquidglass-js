@@ -29,12 +29,12 @@ test("the wide capsule leaves pixels outside the rim untouched", () => {
   assert(offsets.every((offset) => Number.isFinite(offset) && Math.abs(offset) <= 1));
 });
 
-test("the encoded viewport warp preserves local orientation at high strength", () => {
+test("the encoded viewport warp preserves orientation and limits stretching at 56px", () => {
   for (const [width, height, radius] of [[807, 96, 22], [288, 96, 22], [110, 54, 27], [288, 96, 0]]) {
     const { columns, rows, offsets, strength } = lensGeometry(width, height, {
-      radius, refraction: 51, bevel: 32, curvature: 2,
-    });
-    assert(strength > 10);
+      radius, refraction: 56, bevel: 32, curvature: 2,
+    }, undefined, "viewport");
+    assert(strength > 7);
     const samples = Float64Array.from(offsets, (offset, index) => {
       const cell = Math.floor(index / 2);
       const horizontal = index % 2 === 0;
@@ -52,6 +52,10 @@ test("the encoded viewport warp preserves local orientation at high strength", (
         const topRight = topLeft + 2;
         const bottomLeft = topLeft + 2 * columns;
         const bottomRight = bottomLeft + 2;
+        assert(Math.hypot(samples[topRight] - samples[topLeft],
+          samples[topRight + 1] - samples[topLeft + 1]) < 2.2 * width / columns);
+        assert(Math.hypot(samples[bottomLeft] - samples[topLeft],
+          samples[bottomLeft + 1] - samples[topLeft + 1]) < 2.2 * height / rows);
         assert(determinant(topLeft, topRight, bottomLeft) > 0);
         assert(determinant(topRight, bottomRight, topLeft) > 0);
         assert(determinant(bottomLeft, topLeft, bottomRight) > 0);
@@ -158,6 +162,48 @@ test("automatic selection prefers native backdrop, then viewport, then frost", a
       assert.equal(glass.renderer, "viewport");
       assert.match(source.style.filter, /^blur\(1px\) url\(/);
       assert.equal(source.style.getPropertyPriority("filter"), "important");
+
+      let sourceSize = { width: 772, height: 447 };
+      let sourceTop = 0;
+      Object.defineProperty(window, "devicePixelRatio", { value: 2 });
+      Object.defineProperties(source, {
+        offsetWidth: { get: () => sourceSize.width },
+        offsetHeight: { get: () => sourceSize.height },
+      });
+      source.getBoundingClientRect = () => ({
+        ...bounds, ...sourceSize, right: sourceSize.width, top: sourceTop,
+        bottom: sourceTop + sourceSize.height,
+      });
+      glass.refresh();
+      await frame();
+      const webkit = userAgent.startsWith("AppleWebKit/");
+      assert.equal(glass.renderer, "viewport");
+      const graph = document.querySelector("filter");
+      assert.equal(graph.getAttribute("filterUnits"), webkit ? "objectBoundingBox" : "userSpaceOnUse");
+      assert.equal(graph.getAttribute("primitiveUnits"), webkit ? "objectBoundingBox" : "userSpaceOnUse");
+      assert.equal(Number(graph.getAttribute("height")), webkit ? 1 : 447);
+      assert.equal(Number(graph.querySelector("feImage").getAttribute("width")), webkit ? 60 / 772 : 60);
+
+      const scroller = document.createElement("section");
+      source.before(scroller);
+      scroller.append(source);
+      sourceTop = -40;
+      scroller.dispatchEvent(new window.Event("scroll"));
+      await frame();
+      assert.equal(Number(graph.querySelector("feImage").getAttribute("y")), webkit ? 40 / 447 : 40);
+
+      sourceTop = 0;
+      sourceSize = { width: 1792, height: 1280 };
+      glass.refresh();
+      await frame();
+      assert.equal(glass.renderer, webkit ? "frost" : "viewport");
+      if (webkit) assert.equal(source.style.filter, "blur(1px)");
+
+      sourceSize = { width: 60, height: 40 };
+      glass.refresh();
+      await frame();
+      assert.equal(glass.renderer, "viewport");
+      assert.match(source.style.filter, /^blur\(1px\) url\(/);
 
       const second = document.createElement("button");
       lens.after(second);

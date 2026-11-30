@@ -44,22 +44,24 @@
           </div>
           <div class="viewport-stage">
             <section class="viewport-scene" id="viewport-scene" tabindex="0" aria-label="Live scroll scene">
-              <div class="viewport-grid" aria-hidden="true"></div>
-              <div class="viewport-content">
-                <h2>Light bends.</h2>
-                <p>Live text and cards scroll under the pinned bar.</p>
-                <article>
-                  <h3>Try editing this card</h3>
-                  <label>Station name <input type="text" value="Coastline FM"></label>
-                </article>
-                <div class="viewport-artwork">
-                  <fieldset class="segmented" id="artwork-choice">
-                    <legend class="visually-hidden">Artwork in the live scene</legend>
-                    <label><input type="radio" name="artwork" value="photo" checked><span>Photo</span></label>
-                    <label><input type="radio" name="artwork" value="grid"><span>Grid</span></label>
-                    <label><input type="radio" name="artwork" value="type"><span>Type</span></label>
-                  </fieldset>
-                  <img id="viewport-art" src="./shore.jpg" alt="Rocky coast with waves">
+              <div id="viewport-source">
+                <div class="viewport-grid" aria-hidden="true"></div>
+                <div class="viewport-content">
+                  <h2>Light bends.</h2>
+                  <p>Live text and cards scroll under the pinned bar.</p>
+                  <article>
+                    <h3>Try editing this card</h3>
+                    <label>Station name <input type="text" value="Coastline FM"></label>
+                  </article>
+                  <div class="viewport-artwork">
+                    <fieldset class="segmented" id="artwork-choice">
+                      <legend class="visually-hidden">Artwork in the live scene</legend>
+                      <label><input type="radio" name="artwork" value="photo" checked><span>Photo</span></label>
+                      <label><input type="radio" name="artwork" value="grid"><span>Grid</span></label>
+                      <label><input type="radio" name="artwork" value="type"><span>Type</span></label>
+                    </fieldset>
+                    <img id="viewport-art" src="./shore.jpg" alt="Rocky coast with waves">
+                  </div>
                 </div>
               </div>
             </section>
@@ -133,7 +135,7 @@
     <section class="usage" id="usage" aria-labelledby="usage-title">
       <div class="usage-intro">
         <h2 id="usage-title">Usage</h2>
-        <p id="usage-description">Configure the scroll pane with <code>viewportSource</code>.</p>
+        <p id="usage-description">Use <code>viewportSource</code> to select the content inside the scroll pane.</p>
       </div>
       <div class="code-panel">
         <div class="code-toolbar">
