@@ -2,10 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0;url=../#playground">
-  <title>Liquid Glass JS Playground</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long-page glass benchmark · Liquid Glass JS</title>
+  <link rel="stylesheet" href="../../src/liquid-glass.css">
+  <link rel="stylesheet" href="./lab.css">
+  <script type="module" src="./lab.js"></script>
 </head>
 <body>
-  <a href="../#playground">Open the viewport refraction playground</a>
+  <main>
+    <a href="../">‹ Liquid Glass playground</a>
+    <h1>Long-page glass benchmark</h1>
+    <form id="controls">
+      <label>Configuration <select id="configuration"></select></label>
+      <label>Feed length
+        <select id="sections">
+          <option value="3">Short · 3 sections</option>
+          <option value="48" selected>Long · 48 sections</option>
+        </select>
+      </label>
+      <button id="run" type="submit">Run comparison</button>
+      <button id="download" type="button" disabled>Download results</button>
+    </form>
+    <p id="status" role="status">Ready</p>
+    <div class="stage">
+      <div id="scroller" tabindex="0" role="region" aria-label="Scrollable benchmark feed">
+        <div id="feed"></div>
+      </div>
+      <header class="pinned">
+        <div id="lens" aria-hidden="true"></div>
+        <strong>Pinned glass</strong>
+        <button id="action" type="button">Count <span id="count">0</span></button>
+      </header>
+    </div>
+    <p id="renderer"></p>
+    <div class="results" tabindex="0" role="region" aria-label="Benchmark results">
+      <table>
+        <caption>Scrolling results, median across five runs. Frame intervals come from requestAnimationFrame.</caption>
+        <thead><tr><th>Configuration</th><th>Sections</th><th>Median (ms)</th><th>p95 (ms)</th><th>Missed (%)</th><th>Ready (ms)</th><th>Viewport (%)</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+  </main>
 </body>
 </html>

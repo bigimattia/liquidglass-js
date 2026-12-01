@@ -3,6 +3,7 @@
 #MISE depends=["build", "demo-css"]
 set -euo pipefail
 node --check demo/demo.js
+node --check demo/scope-lab/lab.js
 node --check demo/native-controls.js
 node --check demo/video-glass.js
 node --check scripts/serve.mjs

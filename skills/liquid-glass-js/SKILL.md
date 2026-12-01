@@ -20,6 +20,8 @@ Use an ordinary HTML host with geometry supplied by the app’s CSS and availabl
 ## Choose the source
 
 - `liquidGlass("lens-id", { source: "source-id" })` uses automatic renderer selection. An HTML element or a selector also works. Source selectors resolve in the lens's document or shadow root.
-- Use an image, video, or canvas as `source` for sampled refraction. For an HTML scene, put the lens above the bounded source in a separate layer. With Angular, pass a template reference such as `{ source: feed }`.
+- For regular page HTML, start with `liquidGlass("lens-id")`. Automatic mode uses native backdrop displacement in Chromium and CSS backdrop blur, saturation, tint, and highlights in Firefox and Safari.
+- For targeted refraction, pass a same-origin or CORS-enabled image, video, or canvas as `source`. Keep it borderless and axis-aligned with `object-fit: fill` or centered `cover` or `contain`. Automatic mode tries sampled WebGL first. Use `mode: "sampled"` to select this path explicitly with frost as fallback.
+- Use `{ mode: "viewport", source: "feed" }` to refract a small HTML scene explicitly. Put the lens above the bounded source in a separate layer. With Angular, pass a template reference such as `{ mode: "viewport", source: feed }`.
 - Set `mode: "frost"` for CSS frost or `mode: "off"` to disable glass. Set optional optical adjustments under `options`, for example `{ source: "feed", options: { radius: 24 } }`.
-- Call `glass.refresh()` after moving the lens relative to the source or replacing its selector target. Run `mise run dev` and use **Usage** for matching JavaScript, Angular, React, and Vue examples.
+- Call `glass.refresh()` after moving the lens relative to the source, redrawing a source canvas, or replacing its selector target. Run `mise run dev` and use **Usage** for live HTML examples or **Controls** for explicit media and matching JavaScript, Angular, React, and Vue examples.

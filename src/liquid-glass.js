@@ -133,9 +133,8 @@ export function liquidGlass(element, changes = {}) {
   }
 
   function scroll(event) {
-    // Scrolling inside the source changes its sampled pixels, not the relative lens position.
-    const checkWebKitAuto = engine === "webkit" && options.mode === "auto";
-    if (checkWebKitAuto || !(event.target instanceof view.Node) || !source?.contains(event.target)) schedule();
+    // Scrolling inside the source leaves its position relative to the lens unchanged.
+    if (!(event.target instanceof view.Node) || !source?.contains(event.target)) schedule();
   }
 
   function watchSource(next) {
@@ -161,26 +160,14 @@ export function liquidGlass(element, changes = {}) {
     return target;
   }
 
-  function scrollsUnderLens(target) {
-    for (let node = target; node && !node.contains(element); node = node.parentElement) {
-      const { overflowX, overflowY } = view.getComputedStyle(node);
-      if ((node.scrollWidth > node.clientWidth && /^(auto|scroll)$/.test(overflowX))
-        || (node.scrollHeight > node.clientHeight && /^(auto|scroll)$/.test(overflowY))) return true;
-    }
-    return false;
-  }
-
   function renderViewport() {
     const next = viewportSource();
-    // Native backdrop blur stays aligned with WebKit's asynchronous scrolling.
-    const useFrost = engine === "webkit" && options.mode === "auto" && next?.isConnected
-      && (next.localName === "video" || scrollsUnderLens(next));
-    watchSource(useFrost ? null : next);
-    if (!next?.isConnected || useFrost) {
+    watchSource(next?.isConnected ? next : null);
+    if (!source) {
       setRenderer("frost");
       return;
     }
-    viewportLens ??= makeViewportLens(element, next, engine);
+    viewportLens ??= makeViewportLens(element, source, engine);
     if (activeRenderer !== "viewport") setRenderer("frost");
     const renderedOptions = options;
     viewportLens.render(options, (applied) => {
@@ -208,26 +195,20 @@ export function liquidGlass(element, changes = {}) {
     } else clearSampled();
 
     if (supportsBackdrop && (mode === "auto" || mode === "backdrop")) {
+      watchSource(null);
+      if (activeRenderer !== "backdrop") setRenderer("frost");
       geometry = lensGeometry(width, height, options, geometry);
       svgLens ??= makeSvgLens(element);
       const renderedOptions = options;
       svgLens.render(geometry, options, (url) => {
         if (options !== renderedOptions) return;
-        if (url) {
-          watchSource(null);
-          setRenderer("backdrop", url);
-        } else if (mode === "auto") {
-          renderViewport();
-        } else {
-          watchSource(null);
-          setRenderer("frost");
-        }
+        setRenderer(url ? "backdrop" : "frost", url);
       });
       return;
     }
 
     clearSvg();
-    if (mode === "viewport" || mode === "auto") renderViewport();
+    if (mode === "viewport") renderViewport();
     else {
       watchSource(null);
       setRenderer("frost");

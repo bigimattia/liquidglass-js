@@ -190,9 +190,9 @@ test("automatic media selection watches pending video across fallbacks and relea
   assert.equal(cancelled, 2);
 });
 
-test("automatic selection prefers native backdrop, then viewport, then frost", async () => {
+test("automatic HTML selection uses native backdrop or frost and leaves viewport SVG opt-in", async () => {
   for (const [userAgent, expected] of [
-    ["Chrome/140.0", "backdrop"], ["Firefox/140.0", "viewport"], ["AppleWebKit/605.1.15", "viewport"],
+    ["Chrome/140.0", "backdrop"], ["Firefox/140.0", "frost"], ["AppleWebKit/605.1.15", "frost"],
   ]) {
     const { window } = new JSDOM('<main id="feed" style="filter: blur(1px) !important"></main><button>Lens</button>', {
       pretendToBeVisual: true,
@@ -225,7 +225,8 @@ test("automatic selection prefers native backdrop, then viewport, then frost", a
     try {
       await frame();
       assert.equal(glass.renderer, expected);
-      assert.equal(source.style.filter.includes("url("), expected === "viewport");
+      assert.equal(source.style.filter, "blur(1px)");
+      assert.equal(document.querySelector("filter") !== null, expected === "backdrop");
 
       glass.update({ mode: "viewport", viewportSource: source });
       await frame();
@@ -286,8 +287,8 @@ test("automatic selection prefers native backdrop, then viewport, then frost", a
       Object.defineProperty(scroller, "scrollHeight", { value: 200 });
       glass.update({ mode: "auto" });
       await frame();
-      assert.equal(glass.renderer, webkit ? "frost" : expected);
-      if (webkit) assert.equal(source.style.filter, "blur(1px)");
+      assert.equal(glass.renderer, expected);
+      assert.equal(source.style.filter, "blur(1px)");
       glass.update({ mode: "viewport" });
       await frame();
       assert.equal(glass.renderer, "viewport");
@@ -329,6 +330,11 @@ test("automatic selection prefers native backdrop, then viewport, then frost", a
         let attempts = 0;
         window.Image.prototype.decode = () => ++attempts === 1 ? Promise.reject() : Promise.resolve();
         glass.update({ mode: "auto", viewportSource: source, radius: 7 });
+        await frame();
+        assert.equal(glass.renderer, "frost");
+        assert.equal(source.style.filter, "blur(1px)");
+        assert.equal(attempts, 1);
+        glass.update({ mode: "viewport" });
         await frame();
         assert.equal(glass.renderer, "viewport");
         assert.equal(attempts, 2);

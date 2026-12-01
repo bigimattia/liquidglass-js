@@ -1,10 +1,9 @@
 import { liquidGlass } from "../src/liquid-glass.js";
-import { browserEngine } from "../src/renderers/svg.js";
 import { bindCopy } from "./copy-code.js";
 import { mountControlShowcase } from "./native-controls.js";
 
-const viewportDefaults = { refraction: 28, radius: 22, bevel: 32, curvature: 2, chroma: 0, blur: .5, tint: .045 };
-const viewportFinish = { saturation: 1.12, glow: .09 };
+const viewportDefaults = { refraction: 28, radius: 22, bevel: 32, curvature: 2, chroma: 0, blur: 4, tint: .16 };
+const viewportFinish = { saturation: 1.25, glow: .14 };
 const byId = (id) => document.getElementById(id);
 const readSelection = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 
@@ -36,7 +35,7 @@ function mountSliders(container, definitions, change) {
 
 const playground = byId("playground");
 const viewportScene = byId("viewport-scene");
-const viewportSource = browserEngine(window) === "webkit" ? "viewport-source" : "viewport-scene";
+const viewportSource = byId("viewport-source");
 const viewportLens = byId("viewport-lens");
 const viewportMode = byId("viewport-mode");
 const viewportStatus = byId("viewport-status");
@@ -61,7 +60,7 @@ const syncViewport = mountSliders(
 );
 
 function usageExample(language, mode) {
-  const usesSource = mode === "auto";
+  const usesSource = mode === "viewport";
   const { refraction, radius, bevel, curvature, chroma, blur, tint } = viewportValues;
   const customOptics = Object.keys(viewportDefaults).some((key) =>
     key !== "refraction" && viewportValues[key] !== viewportDefaults[key]);
@@ -161,7 +160,7 @@ ${indent(css, 2)}
 }
 
 const viewportGlass = liquidGlass(viewportLens, {
-  mode: viewportMode.value, source: viewportSource,
+  mode: viewportMode.value,
   options: { ...viewportValues, ...viewportFinish, interactive: false },
 });
 
@@ -171,7 +170,8 @@ function showRenderer() {
 }
 
 function updateViewport() {
-  viewportGlass.update({ mode: viewportMode.value, options: viewportValues });
+  const mode = viewportMode.value;
+  viewportGlass.update({ mode, source: mode === "viewport" ? viewportSource : null, options: viewportValues });
   showRenderer();
   showUsage();
 }
@@ -217,7 +217,8 @@ const usageDescription = byId("usage-description");
 const usageRenderer = byId("usage-renderer");
 
 const usageNotes = {
-  auto: "Automatic prefers sampled media when a media source is supplied. Safari uses frost for scrolling HTML.",
+  auto: "Automatic uses native backdrop refraction in Chromium and CSS frost for live HTML in Firefox and Safari.",
+  viewport: "Viewport SVG refracts a declared HTML source. Keep that source small for responsive scrolling.",
   frost: "Frosted glass uses CSS blur, tint, and highlights.",
   off: "Off removes the glass treatment and restores author styling.",
 };

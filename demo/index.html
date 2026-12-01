@@ -15,6 +15,7 @@
     <a class="wordmark" href="#top"><span class="mark" aria-hidden="true"></span> Liquid Glass JS</a>
     <nav aria-label="On this page">
       <a href="#playground">Playground</a>
+      <a href="./scope-lab/">Benchmark</a>
       <a href="#controls">Controls</a>
       <a href="#usage">Usage</a>
       <a href="https://github.com/bigimattia/liquidglass-js">GitHub <span aria-hidden="true">↗</span></a>
@@ -24,7 +25,7 @@
   <main class="wrap" id="top">
     <section class="intro">
       <h1>Liquid glass, <em>in focus.</em></h1>
-      <p>Refract live HTML, text, and artwork as they scroll beneath a pinned glass bar.</p>
+      <p>See live content through a pinned glass bar and try refraction over explicitly chosen sources.</p>
     </section>
 
     <section id="playground" data-detail="simple" aria-label="Optics playground">
@@ -81,11 +82,12 @@
           <label class="select-row" for="viewport-mode">Mode</label>
           <select id="viewport-mode">
             <option value="auto">Automatic</option>
+            <option value="viewport">Viewport SVG</option>
             <option value="frost">Frosted glass</option>
             <option value="off">Off</option>
           </select>
           <div class="slider-grid" id="viewport-sliders"></div>
-          <p class="renderer-note advanced-setting">Automatic uses the declared source to choose how to render the glass.</p>
+          <p class="renderer-note advanced-setting">Refraction, bevel, curvature, and chroma apply when the renderer supports displacement.</p>
         </div>
       </div>
     </section>
@@ -131,7 +133,7 @@
     <section class="usage" id="usage" aria-labelledby="usage-title">
       <div class="usage-intro">
         <h2 id="usage-title">Usage</h2>
-        <p id="usage-description">Set <code>source</code> to the element behind the glass.</p>
+        <p id="usage-description">Automatic chooses a renderer for live page content.</p>
       </div>
       <div class="code-panel">
         <div class="code-toolbar">
@@ -147,6 +149,7 @@
               <label for="usage-renderer">Mode</label>
               <select id="usage-renderer">
                 <option value="auto">Automatic</option>
+                <option value="viewport">Viewport SVG</option>
                 <option value="frost">Frosted glass</option>
                 <option value="off">Off</option>
               </select>
