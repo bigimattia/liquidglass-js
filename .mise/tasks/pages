@@ -12,4 +12,5 @@ for (const file of ["_site/index.html", "_site/demo.js", "_site/native-controls.
   const contents = await readFile(file, "utf8");
   await writeFile(file, contents.replaceAll('"../src/', '"./src/'));
 }
+
 JS

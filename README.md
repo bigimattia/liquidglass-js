@@ -1,12 +1,12 @@
 # Liquid Glass JS
 
-A dependency-free glass material for ordinary HTML elements. It can refract the native page backdrop or the contents of a declared scroll pane. Angular, React and Vue bind the same JavaScript core to their lifecycle.
+A dependency-free glass material for ordinary HTML elements. It can blur a live backdrop, refract a declared media source, or apply SVG displacement to a small HTML scene. Angular, React and Vue bind the same JavaScript core to their lifecycle.
 
 ## Playground
 
 Try the [interactive demo on GitHub Pages](https://bigimattia.github.io/liquidglass-js/).
 
-![Automatic mode using viewport SVG to bend a grid in the live scroll pane](docs/images/playground.png)
+![Glass playground with a grid in the live scroll pane](docs/images/playground.png)
 
 To run the playground locally:
 
@@ -16,9 +16,9 @@ mise install
 mise run dev
 ```
 
-Open [the local playground](http://127.0.0.1:4173/demo/) to refract the contents of a live scroll pane. The renderer starts at **Automatic**. Switch between photo, grid, and typography artwork inside the pane and scroll it beneath the pinned glass. **Simple** shows one refraction slider. **Advanced** adds radius, bevel, curvature, chroma, blur, and tint opacity.
+Open [the local playground](http://127.0.0.1:4173/demo/) to drag a glass lens over an image and see live content beneath a pinned glass bar. **Automatic** chooses native backdrop refraction in Chromium and CSS frost in Firefox and Safari. Select **Viewport SVG** to try displacement on the declared HTML source. **Advanced** adds radius, bevel, curvature, chroma, blur, and tint opacity.
 
-In **Usage**, choose a mode and a language to copy the corresponding layout and configuration. The **Automatic** example identifies the element behind the glass with `source`.
+Expand **Usage** beneath the playground and choose a language to copy the live page example with the current mode and settings. The **Viewport SVG** example identifies the HTML element behind the glass with `source`.
 
 The native-controls showcase has its own renderer picker. Select Button, Switch, Slider, Segmented, or Media and copy the Tailwind markup or the matching JavaScript, Angular, Vue, or React configuration. The Media preview uses a shared WebGL canvas for the video and its controls. The copyable configurations use the library's sampled-media API for individual lenses.
 
@@ -46,9 +46,9 @@ Update the version in `package.json`, then run **Publish to npm** from the Actio
 import { liquidGlass } from "@ikeofficial/liquid-glass-js";
 import "@ikeofficial/liquid-glass-js/style.css";
 
-const glass = liquidGlass("item", { source: "feed", options: { radius: 30 } });
+const glass = liquidGlass("item", { options: { radius: 30 } });
 
-glass.update({ options: { chroma: 0.2 } });
+glass.update({ options: { blur: 6 } });
 glass.destroy();
 ```
 
@@ -70,7 +70,7 @@ import { LiquidGlassDirective } from "@ikeofficial/liquid-glass-js/angular";
     <div class="glass-shell">
       <main class="glass-source"><div #feed>Scrollable content</div></main>
       <button class="glass-bar"
-        [liquidGlass]="{ source: feed, options: { radius: 24 } }">
+        [liquidGlass]="{ mode: 'viewport', source: feed, options: { radius: 24 } }">
         Continue
       </button>
     </div>
@@ -122,11 +122,14 @@ The directive can also be registered globally with `app.directive("liquid-glass"
 
 | Mode | Behavior |
 | --- | --- |
-| `auto` (default when `mode` is omitted) | Sampled WebGL for a usable media source, then native backdrop, viewport SVG, or frosted glass. WebKit uses frosted glass for independently scrolling HTML sources |
+| `auto` (default when `mode` is omitted) | Sampled WebGL for an explicit, usable media source. Otherwise native backdrop displacement in Chromium or CSS frost in Firefox and Safari |
+| `viewport` | Explicit SVG displacement on a bounded HTML `source`. Use for small, controlled scenes |
+| `sampled` | Sample an explicit image, video, or canvas with WebGL. Use frost if sampling is unavailable |
+| `backdrop` | Use native backdrop displacement where supported, with CSS frost as fallback |
 | `frost` | CSS blur, tint, and highlights |
 | `off` | Disables glass and restores author styling |
 
-`source` accepts an HTML element, an ID, or a selector resolved in the lens’s document or shadow root. Keep the source axis-aligned and place the lens in an overlapping layer. The source and lens must be in separate subtrees. For a scrolling scene that needs Safari support, declare the content wrapper inside the scroll container as the source. Put `overflow: auto` on the outer container and place the pinned lens outside it. Safari can lose the displacement after deeper scrolling when the filter is attached directly to the scroll container. Call `glass.refresh()` after changing the relative position or replacing a selector target without an options update.
+`source` accepts an HTML element, an ID, or a selector resolved in the lens’s document or shadow root. Keep the source axis-aligned and place the lens in an overlapping layer. The source and lens must be in separate subtrees for viewport mode. For an explicit viewport scene that scrolls in Safari, declare the content wrapper inside the scroll container as the source. Put `overflow: auto` on the outer container and place the pinned lens outside it. Call `glass.refresh()` after changing the relative position or replacing a selector target without an options update.
 
 Viewport SVG applies a CSS filter to the source, which creates a stacking context and can change positioning for fixed descendants. Keep fixed overlays outside that source. The source may contain ordinary text, images, and interactive HTML. Native video compositing varies by browser. Use an ordinary lens host with available `::before` and `::after` pseudo-elements.
 
@@ -140,7 +143,7 @@ For automatic media refraction, place a same-origin or CORS-enabled image, video
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `mode` | `"auto"` | Automatic, frosted glass, or off |
+| `mode` | `"auto"` | Renderer selection from the table above |
 | `source` | `null` | ID, selector, or element behind the glass |
 | `options` | — | Optional optical adjustments listed below |
 

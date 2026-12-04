@@ -15,8 +15,8 @@
     <a class="wordmark" href="#top"><span class="mark" aria-hidden="true"></span> Liquid Glass JS</a>
     <nav aria-label="On this page">
       <a href="#playground">Playground</a>
-      <a href="#controls">Controls</a>
       <a href="#usage">Usage</a>
+      <a href="#controls">Controls</a>
       <a href="https://github.com/bigimattia/liquidglass-js">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -24,7 +24,7 @@
   <main class="wrap" id="top">
     <section class="intro">
       <h1>Liquid glass, <em>in focus.</em></h1>
-      <p>Refract live HTML, text, and artwork as they scroll beneath a pinned glass bar.</p>
+      <p>Drag the lens over an image and explore glass on live page content.</p>
     </section>
 
     <section id="playground" data-detail="simple" aria-label="Optics playground">
@@ -47,12 +47,6 @@
               <div id="viewport-source">
                 <div class="viewport-grid" aria-hidden="true"></div>
                 <div class="viewport-content">
-                  <h2>Light bends.</h2>
-                  <p>Live text and cards scroll under the pinned bar.</p>
-                  <article>
-                    <h3>Try editing this card</h3>
-                    <label>Station name <input type="text" value="Coastline FM"></label>
-                  </article>
                   <div class="viewport-artwork">
                     <fieldset class="segmented" id="artwork-choice">
                       <legend class="visually-hidden">Artwork in the live scene</legend>
@@ -60,8 +54,18 @@
                       <label><input type="radio" name="artwork" value="grid"><span>Grid</span></label>
                       <label><input type="radio" name="artwork" value="type"><span>Type</span></label>
                     </fieldset>
-                    <img id="viewport-art" src="./shore.jpg" alt="Rocky coast with waves">
+                    <div class="image-stage" id="image-stage">
+                      <img id="image-source" src="./shore.jpg" alt="Rocky coast with waves">
+                      <div class="image-lens" id="image-lens" tabindex="0" role="group" aria-label="Glass lens. Use arrow keys to move it over the image"></div>
+                    </div>
+                    <p class="viewer-note image-note">Drag the lens over the image, or use the arrow keys to move it. <span id="image-status" aria-live="polite"></span></p>
                   </div>
+                  <h2>Light bends.</h2>
+                  <p>Live text and cards scroll under the pinned bar.</p>
+                  <article>
+                    <h3>Try editing this card</h3>
+                    <label>Station name <input type="text" value="Coastline FM"></label>
+                  </article>
                 </div>
               </div>
             </section>
@@ -81,14 +85,40 @@
           <label class="select-row" for="viewport-mode">Mode</label>
           <select id="viewport-mode">
             <option value="auto">Automatic</option>
+            <option value="viewport">Viewport SVG</option>
             <option value="frost">Frosted glass</option>
             <option value="off">Off</option>
           </select>
           <div class="slider-grid" id="viewport-sliders"></div>
-          <p class="renderer-note advanced-setting">Automatic uses the declared source to choose how to render the glass.</p>
+          <p class="renderer-note advanced-setting">Refraction, bevel, curvature, and chroma apply when the renderer supports displacement.</p>
         </div>
       </div>
     </section>
+
+    <details class="more-examples" id="usage">
+      <summary>Usage</summary>
+    <section class="usage" aria-labelledby="usage-title">
+      <div class="usage-intro">
+        <h2 id="usage-title">Usage</h2>
+        <p id="usage-description">Automatic chooses a renderer for live page content.</p>
+      </div>
+      <div class="code-panel">
+        <div class="code-toolbar">
+          <fieldset class="segmented" id="frameworks">
+            <legend class="visually-hidden">Usage example</legend>
+            <label><input type="radio" name="framework" value="js" checked><span>JavaScript</span></label>
+            <label><input type="radio" name="framework" value="angular"><span>Angular</span></label>
+            <label><input type="radio" name="framework" value="react"><span>React</span></label>
+            <label><input type="radio" name="framework" value="vue"><span>Vue</span></label>
+          </fieldset>
+          <div class="usage-actions">
+            <button class="quiet" id="copy" type="button">Copy</button>
+          </div>
+        </div>
+        <pre tabindex="0"><code id="example"></code></pre>
+      </div>
+    </section>
+    </details>
 
     <section class="samples" id="controls" aria-labelledby="samples-title">
       <h2 id="samples-title">Glass on native controls</h2>
@@ -128,35 +158,7 @@
       </div>
     </section>
 
-    <section class="usage" id="usage" aria-labelledby="usage-title">
-      <div class="usage-intro">
-        <h2 id="usage-title">Usage</h2>
-        <p id="usage-description">Set <code>source</code> to the element behind the glass.</p>
-      </div>
-      <div class="code-panel">
-        <div class="code-toolbar">
-          <fieldset class="segmented" id="frameworks">
-            <legend class="visually-hidden">Usage example</legend>
-            <label><input type="radio" name="framework" value="js" checked><span>JavaScript</span></label>
-            <label><input type="radio" name="framework" value="angular"><span>Angular</span></label>
-            <label><input type="radio" name="framework" value="react"><span>React</span></label>
-            <label><input type="radio" name="framework" value="vue"><span>Vue</span></label>
-          </fieldset>
-          <div class="usage-actions">
-            <div class="renderer-control">
-              <label for="usage-renderer">Mode</label>
-              <select id="usage-renderer">
-                <option value="auto">Automatic</option>
-                <option value="frost">Frosted glass</option>
-                <option value="off">Off</option>
-              </select>
-            </div>
-            <button class="quiet" id="copy" type="button">Copy</button>
-          </div>
-        </div>
-        <pre tabindex="0"><code id="example"></code></pre>
-      </div>
-    </section>
+
   </main>
 
   <footer class="wrap footer">

@@ -1,10 +1,9 @@
 import { liquidGlass } from "../src/liquid-glass.js";
-import { browserEngine } from "../src/renderers/svg.js";
 import { bindCopy } from "./copy-code.js";
 import { mountControlShowcase } from "./native-controls.js";
 
-const viewportDefaults = { refraction: 28, radius: 22, bevel: 32, curvature: 2, chroma: 0, blur: .5, tint: .045 };
-const viewportFinish = { saturation: 1.12, glow: .09 };
+const viewportDefaults = { refraction: 28, radius: 22, bevel: 32, curvature: 2, chroma: 0, blur: 4, tint: .16 };
+const viewportFinish = { saturation: 1.25, glow: .14 };
 const byId = (id) => document.getElementById(id);
 const readSelection = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 
@@ -36,7 +35,7 @@ function mountSliders(container, definitions, change) {
 
 const playground = byId("playground");
 const viewportScene = byId("viewport-scene");
-const viewportSource = browserEngine(window) === "webkit" ? "viewport-source" : "viewport-scene";
+const viewportSource = byId("viewport-source");
 const viewportLens = byId("viewport-lens");
 const viewportMode = byId("viewport-mode");
 const viewportStatus = byId("viewport-status");
@@ -61,7 +60,7 @@ const syncViewport = mountSliders(
 );
 
 function usageExample(language, mode) {
-  const usesSource = mode === "auto";
+  const usesSource = mode === "viewport";
   const { refraction, radius, bevel, curvature, chroma, blur, tint } = viewportValues;
   const customOptics = Object.keys(viewportDefaults).some((key) =>
     key !== "refraction" && viewportValues[key] !== viewportDefaults[key]);
@@ -161,22 +160,69 @@ ${indent(css, 2)}
 }
 
 const viewportGlass = liquidGlass(viewportLens, {
-  mode: viewportMode.value, source: viewportSource,
+  mode: viewportMode.value,
   options: { ...viewportValues, ...viewportFinish, interactive: false },
 });
+
+const imageStage = byId("image-stage");
+const imageSource = byId("image-source");
+const imageLens = byId("image-lens");
+const imageGlass = liquidGlass(imageLens, {
+  source: imageSource,
+  options: { ...viewportValues, ...viewportFinish, interactive: false },
+});
+let lensX = .5;
+let lensY = .5;
+function positionImageLens() {
+  const maxX = Math.max(0, imageStage.clientWidth - imageLens.offsetWidth);
+  const maxY = Math.max(0, imageStage.clientHeight - imageLens.offsetHeight);
+  imageLens.style.left = `${lensX * maxX}px`;
+  imageLens.style.top = `${lensY * maxY}px`;
+  imageGlass.refresh();
+}
+function moveImageLens(clientX, clientY) {
+  const rect = imageStage.getBoundingClientRect();
+  const maxX = Math.max(0, rect.width - imageLens.offsetWidth);
+  const maxY = Math.max(0, rect.height - imageLens.offsetHeight);
+  lensX = maxX ? Math.max(0, Math.min(1, (clientX - rect.left - imageLens.offsetWidth / 2) / maxX)) : 0;
+  lensY = maxY ? Math.max(0, Math.min(1, (clientY - rect.top - imageLens.offsetHeight / 2) / maxY)) : 0;
+  positionImageLens();
+}
+imageLens.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  imageLens.setPointerCapture(event.pointerId);
+  moveImageLens(event.clientX, event.clientY);
+});
+imageLens.addEventListener("pointermove", (event) => {
+  if (imageLens.hasPointerCapture(event.pointerId)) moveImageLens(event.clientX, event.clientY);
+});
+imageLens.addEventListener("keydown", (event) => {
+  const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const step = event.shiftKey ? 30 : 10;
+  const rect = imageLens.getBoundingClientRect();
+  moveImageLens(rect.left + rect.width / 2 + direction[0] * step, rect.top + rect.height / 2 + direction[1] * step);
+});
+new ResizeObserver(positionImageLens).observe(imageStage);
+imageSource.addEventListener("load", positionImageLens);
 
 const rendererLabels = { backdrop: "Native backdrop", viewport: "Viewport SVG", frost: "Frosted glass", off: "Glass off" };
 function showRenderer() {
   viewportStatus.textContent = rendererLabels[viewportGlass.renderer];
+  byId("image-status").textContent = `Image: ${rendererLabels[imageGlass.renderer] || (imageGlass.renderer === "sampled" ? "Sampled WebGL" : imageGlass.renderer)}.`;
 }
 
 function updateViewport() {
-  viewportGlass.update({ mode: viewportMode.value, options: viewportValues });
+  const mode = viewportMode.value;
+  viewportGlass.update({ mode, source: mode === "viewport" ? viewportSource : null, options: viewportValues });
+  imageGlass.update({ mode: mode === "viewport" ? "sampled" : mode, source: imageSource, options: viewportValues });
   showRenderer();
   showUsage();
 }
 
 viewportLens.addEventListener("liquidglass:rendererchange", showRenderer);
+imageLens.addEventListener("liquidglass:rendererchange", showRenderer);
 viewportMode.addEventListener("change", () => {
   syncViewport(viewportValues, viewportMode.value === "off");
   updateViewport();
@@ -185,6 +231,8 @@ byId("viewport-reset").addEventListener("click", () => {
   Object.assign(viewportValues, viewportDefaults);
   viewportMode.value = "auto";
   viewportScene.scrollTop = 0;
+  lensX = .5; lensY = .5;
+  positionImageLens();
   syncViewport(viewportValues);
   updateViewport();
 });
@@ -204,7 +252,7 @@ const artwork = {
   grid: ["./grid.svg", "Calibration grid"],
   type: ["./type.svg", "Typography specimen"],
 };
-const artworkImage = byId("viewport-art");
+const artworkImage = imageSource;
 function showArtwork() {
   const [src, alt] = artwork[readSelection("artwork")];
   artworkImage.src = src;
@@ -214,22 +262,21 @@ byId("artwork-choice").addEventListener("change", showArtwork);
 
 const example = byId("example");
 const usageDescription = byId("usage-description");
-const usageRenderer = byId("usage-renderer");
 
 const usageNotes = {
-  auto: "Automatic prefers sampled media when a media source is supplied. Safari uses frost for scrolling HTML.",
+  auto: "Automatic uses native backdrop refraction in Chromium and CSS frost for live HTML in Firefox and Safari.",
+  viewport: "Viewport SVG refracts a declared HTML source. Keep that source small for responsive scrolling.",
   frost: "Frosted glass uses CSS blur, tint, and highlights.",
   off: "Off removes the glass treatment and restores author styling.",
 };
 
 function showUsage() {
-  const mode = usageRenderer.value;
+  const mode = viewportMode.value;
   usageDescription.textContent = usageNotes[mode];
   example.textContent = usageExample(readSelection("framework"), mode);
 }
 
 byId("frameworks").addEventListener("change", showUsage);
-usageRenderer.addEventListener("change", showUsage);
 bindCopy(byId("copy"), example);
 mountControlShowcase();
 liquidGlass(".topbar", {

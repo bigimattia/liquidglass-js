@@ -114,7 +114,7 @@ test("Angular directive works with a standalone component and zoneless updates",
       }
       element.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, width: 60, height: 60, right: 60, bottom: 60 });
     }
-    instance.instance.options.set({ mode: "auto" });
+    instance.instance.options.set({ mode: "viewport" });
     await app.whenStable();
     await new Promise((resolve) => window.requestAnimationFrame(() => setImmediate(resolve)));
     assert.match(source.style.filter, /url\(/);

@@ -1,8 +1,8 @@
-export type LiquidGlassMode = "auto" | "frost" | "off";
 export type LiquidGlassRenderer = "viewport" | "backdrop" | "sampled" | "frost" | "off";
+export type LiquidGlassMode = "auto" | LiquidGlassRenderer;
 
 export interface LiquidGlassOptions {
-  /** Auto (default) prefers supplied media, then native backdrop, viewport SVG, or frost. */
+  /** Auto (default) prefers sampled media, then native displacement where supported, then CSS frost. */
   mode?: LiquidGlassMode;
   /** Element behind the lens. IDs and selectors resolve in the lens's document or shadow root. */
   source?: string | HTMLElement | null;
