@@ -12,8 +12,5 @@ for (const file of ["_site/index.html", "_site/demo.js", "_site/native-controls.
   const contents = await readFile(file, "utf8");
   await writeFile(file, contents.replaceAll('"../src/', '"./src/'));
 }
-for (const file of ["_site/scope-lab/index.html", "_site/scope-lab/lab.js"]) {
-  const contents = await readFile(file, "utf8");
-  await writeFile(file, contents.replaceAll('"../../src/', '"../src/'));
-}
+
 JS

@@ -164,19 +164,65 @@ const viewportGlass = liquidGlass(viewportLens, {
   options: { ...viewportValues, ...viewportFinish, interactive: false },
 });
 
+const imageStage = byId("image-stage");
+const imageSource = byId("image-source");
+const imageLens = byId("image-lens");
+const imageGlass = liquidGlass(imageLens, {
+  source: imageSource,
+  options: { ...viewportValues, ...viewportFinish, interactive: false },
+});
+let lensX = .5;
+let lensY = .5;
+function positionImageLens() {
+  const maxX = Math.max(0, imageStage.clientWidth - imageLens.offsetWidth);
+  const maxY = Math.max(0, imageStage.clientHeight - imageLens.offsetHeight);
+  imageLens.style.left = `${lensX * maxX}px`;
+  imageLens.style.top = `${lensY * maxY}px`;
+  imageGlass.refresh();
+}
+function moveImageLens(clientX, clientY) {
+  const rect = imageStage.getBoundingClientRect();
+  const maxX = Math.max(0, rect.width - imageLens.offsetWidth);
+  const maxY = Math.max(0, rect.height - imageLens.offsetHeight);
+  lensX = maxX ? Math.max(0, Math.min(1, (clientX - rect.left - imageLens.offsetWidth / 2) / maxX)) : 0;
+  lensY = maxY ? Math.max(0, Math.min(1, (clientY - rect.top - imageLens.offsetHeight / 2) / maxY)) : 0;
+  positionImageLens();
+}
+imageLens.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  imageLens.setPointerCapture(event.pointerId);
+  moveImageLens(event.clientX, event.clientY);
+});
+imageLens.addEventListener("pointermove", (event) => {
+  if (imageLens.hasPointerCapture(event.pointerId)) moveImageLens(event.clientX, event.clientY);
+});
+imageLens.addEventListener("keydown", (event) => {
+  const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const step = event.shiftKey ? 30 : 10;
+  const rect = imageLens.getBoundingClientRect();
+  moveImageLens(rect.left + rect.width / 2 + direction[0] * step, rect.top + rect.height / 2 + direction[1] * step);
+});
+new ResizeObserver(positionImageLens).observe(imageStage);
+imageSource.addEventListener("load", positionImageLens);
+
 const rendererLabels = { backdrop: "Native backdrop", viewport: "Viewport SVG", frost: "Frosted glass", off: "Glass off" };
 function showRenderer() {
   viewportStatus.textContent = rendererLabels[viewportGlass.renderer];
+  byId("image-status").textContent = `Image: ${rendererLabels[imageGlass.renderer] || (imageGlass.renderer === "sampled" ? "Sampled WebGL" : imageGlass.renderer)}.`;
 }
 
 function updateViewport() {
   const mode = viewportMode.value;
   viewportGlass.update({ mode, source: mode === "viewport" ? viewportSource : null, options: viewportValues });
+  imageGlass.update({ mode: mode === "viewport" ? "sampled" : mode, source: imageSource, options: viewportValues });
   showRenderer();
   showUsage();
 }
 
 viewportLens.addEventListener("liquidglass:rendererchange", showRenderer);
+imageLens.addEventListener("liquidglass:rendererchange", showRenderer);
 viewportMode.addEventListener("change", () => {
   syncViewport(viewportValues, viewportMode.value === "off");
   updateViewport();
@@ -185,6 +231,8 @@ byId("viewport-reset").addEventListener("click", () => {
   Object.assign(viewportValues, viewportDefaults);
   viewportMode.value = "auto";
   viewportScene.scrollTop = 0;
+  lensX = .5; lensY = .5;
+  positionImageLens();
   syncViewport(viewportValues);
   updateViewport();
 });
@@ -204,7 +252,7 @@ const artwork = {
   grid: ["./grid.svg", "Calibration grid"],
   type: ["./type.svg", "Typography specimen"],
 };
-const artworkImage = byId("viewport-art");
+const artworkImage = imageSource;
 function showArtwork() {
   const [src, alt] = artwork[readSelection("artwork")];
   artworkImage.src = src;
@@ -214,7 +262,6 @@ byId("artwork-choice").addEventListener("change", showArtwork);
 
 const example = byId("example");
 const usageDescription = byId("usage-description");
-const usageRenderer = byId("usage-renderer");
 
 const usageNotes = {
   auto: "Automatic uses native backdrop refraction in Chromium and CSS frost for live HTML in Firefox and Safari.",
@@ -224,13 +271,12 @@ const usageNotes = {
 };
 
 function showUsage() {
-  const mode = usageRenderer.value;
+  const mode = viewportMode.value;
   usageDescription.textContent = usageNotes[mode];
   example.textContent = usageExample(readSelection("framework"), mode);
 }
 
 byId("frameworks").addEventListener("change", showUsage);
-usageRenderer.addEventListener("change", showUsage);
 bindCopy(byId("copy"), example);
 mountControlShowcase();
 liquidGlass(".topbar", {

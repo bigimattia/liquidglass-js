@@ -16,13 +16,11 @@ mise install
 mise run dev
 ```
 
-Open [the local playground](http://127.0.0.1:4173/demo/) to see live content beneath a pinned glass bar. **Automatic** chooses native backdrop refraction in Chromium and CSS frost in Firefox and Safari. Select **Viewport SVG** to try displacement on the declared HTML source. **Advanced** adds radius, bevel, curvature, chroma, blur, and tint opacity.
+Open [the local playground](http://127.0.0.1:4173/demo/) to drag a glass lens over an image and see live content beneath a pinned glass bar. **Automatic** chooses native backdrop refraction in Chromium and CSS frost in Firefox and Safari. Select **Viewport SVG** to try displacement on the declared HTML source. **Advanced** adds radius, bevel, curvature, chroma, blur, and tint opacity.
 
-In **Usage**, choose a mode and a language to copy the corresponding layout and configuration. The **Viewport SVG** example identifies the HTML element behind the glass with `source`.
+Expand **Usage** beneath the playground and choose a language to copy the live page example with the current mode and settings. The **Viewport SVG** example identifies the HTML element behind the glass with `source`.
 
 The native-controls showcase has its own renderer picker. Select Button, Switch, Slider, Segmented, or Media and copy the Tailwind markup or the matching JavaScript, Angular, Vue, or React configuration. The Media preview uses a shared WebGL canvas for the video and its controls. The copyable configurations use the library's sampled-media API for individual lenses.
-
-Open [Benchmark](demo/scope-lab/index.html) from the playground to compare full-feed SVG, section-scoped SVG, offscreen CSS containment, and scroll-adaptive frost on the same live feed. Keep the tab visible for the full run. The downloadable JSON includes per-pass measurements, actual renderer time, and source switches. See the [benchmark report](docs/large-page-glass-benchmark.md) for the measured results.
 
 ## Install
 

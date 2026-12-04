@@ -90,6 +90,14 @@ h1, h2, h3, p { margin: 0; }
 .renderer-note { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.4; }
 .renderer::before { content: ""; display: inline-block; width: .42rem; height: .42rem; border-radius: 50%; margin-right: .42rem; background: #367b65; }
 
+.image-stage { width: 100%; position: relative; overflow: hidden; border-radius: .85rem; background: #20483f; }
+.image-stage img { display: block; width: 100%; height: clamp(17rem, 38vw, 29rem); object-fit: cover; }
+.image-lens { position: absolute; width: clamp(6rem, 22%, 10rem); aspect-ratio: 1; cursor: grab; touch-action: none; }
+.image-lens:active { cursor: grabbing; }
+.image-note { margin-bottom: 1.2rem; }
+.more-examples { margin-top: clamp(2.2rem, 5vw, 4rem); border-top: 1px solid var(--line); }
+.more-examples > summary { cursor: pointer; padding: 1.2rem 0; font-size: 1.2rem; font-weight: 650; }
+.more-examples .usage { padding-top: .5rem; }
 .viewer-note { padding: .7rem .1rem 0; color: var(--muted); font-size: .82rem; }
 
 .viewport-stage {
@@ -129,10 +137,6 @@ h1, h2, h3, p { margin: 0; }
 .viewport-artwork { display: grid; justify-items: start; gap: .65rem; }
 .viewport-artwork .segmented { background: #edf4eee6; }
 .viewport-artwork .segmented label { font-size: inherit; }
-.viewport-artwork img {
-  display: block; width: 100%; height: clamp(13rem, 38vw, 23rem);
-  object-fit: cover; border-radius: 1rem; background: #20483f;
-}
 .viewport-artwork:has([value="type"]:checked) img,
 .viewport-artwork:has([value="grid"]:checked) img { object-fit: fill; }
 .viewport-bar {
